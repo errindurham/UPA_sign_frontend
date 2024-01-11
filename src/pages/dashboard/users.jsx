@@ -4,7 +4,7 @@ import styled from "styled-components";
 import { colors, fonts } from "../../utils/theme";
 import SubscriptionAlert from '../../components/alerts/subscription-alert';
 import { useUI } from '../../context/ui.context';
-import { Box, Paper, Table, TableContainer, TableHead, TableRow, TableSortLabel, TableBody } from '@mui/material';
+import { Box, Paper, Table, TableContainer, TableHead, TableRow, TableSortLabel, TableBody, Button, TablePagination } from '@mui/material';
 import SearchInput from '../../components/inputs/search-input';
 import { useGetUsers } from '../../hooks/data-hook';
 import EmptyFeedback from '../../shared-components/empty/empty-feedback';
@@ -13,7 +13,7 @@ import { styled as muiStyled } from "@mui/material/styles";
 import TableCell, { tableCellClasses } from "@mui/material/TableCell";
 import { visuallyHidden } from "@mui/utils";
 import { compareDesc, format } from 'date-fns';
-import PlaceholderDropdown from '../../components/dropdowns/placeholder-dropdown';
+import { Link } from 'react-router-dom';
 
 export const StyledTableCell = muiStyled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -226,20 +226,29 @@ function filterList(list, query) {
   return list.filter(
     (item) =>
       item.firstname.search(regex) >= 0 ||
-      item.lastname.search(regex) >= 0 ||
-      item.email.search(regex) >= 0
+      item.email.search(regex) >= 0 ||
+      item.role.search(regex) >= 0
   );
 }
 
 const Users = () => {
   const { user } = useUI();
   const [searchText, setSearchText] = useState("");
-  const { isFetching, isSuccess, data, refetch } = useGetUsers();
+  const { isFetching, isSuccess, data } = useGetUsers();
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("firstname");
   const [type, setType] = useState("string");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
+
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
 
   const handleSearch = (e) => {
     setSearchText(e.target.value);
@@ -308,7 +317,7 @@ const Users = () => {
                         {isSuccess &&
                           visibleRows.map((row, index) => {
                             const lastSeen = format(new Date(row.lastseen), "dd MMM, yyyy hh:mm a")
-                            const expiredAt = row.subscription.length > 0 ?  format(new Date(row.subscription[0].expiredAt), "dd MMM, yyyy hh:mm a") : ''
+                            const expiredAt = row.subscription.length > 0 ? format(new Date(row.subscription[0].expiredAt), "dd MMM, yyyy hh:mm a") : ''
                             const date = format(
                               new Date(row.createdAt),
                               "dd MMM, yyyy hh:mm a"
@@ -328,13 +337,15 @@ const Users = () => {
                                   {row.role}
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
-                                  {`${row.status === 'APPROVED' ? 'VERIFIED' : row.status} `}
+                                  {`${row.status === 'APPROVED' ? 'VERIFIED' : row.status}`}
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
                                   {row.invite_count}
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
-                                  {row.subscription.length > 0 ? expiredAt : 'No Subscription'}
+                                  <Link to={`/profile/${row.id}/subscriptions`} >
+                                    {row.subscription.length > 0 ? expiredAt : 'No Subscription'}
+                                  </Link>
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
                                   {lastSeen}
@@ -343,19 +354,7 @@ const Users = () => {
                                   {date}
                                 </StyledTableCell>
                                 <StyledTableCell align="center">
-                                  {user.isAgent ? (
-                                    <PlaceholderDropdown
-                                      id={row.id}
-                                      key={row.id}
-                                      dataKey={row.key}
-                                      refetch={refetch}
-                                      name={row.name}
-                                      value={row.value}
-                                      customerFilled={row.isCustomerFilled}
-                                    />
-                                  ) : ''}
-
-
+                                  <Button href={`/profile/${row.id}`} variant='contained' className='btn'>Edit</Button>
                                 </StyledTableCell>
                               </StyledTableRow>
                             );
@@ -363,6 +362,16 @@ const Users = () => {
                       </TableBody>
                     </Table>
                   </TableContainer>
+                  <TablePagination
+                    rowsPerPageOptions={[5, 10, 15]}
+                    component="div"
+                    count={data.length}
+                    rowsPerPage={rowsPerPage}
+                    page={page}
+                    onPageChange={handleChangePage}
+                    onRowsPerPageChange={handleChangeRowsPerPage}
+                    labelRowsPerPage="Users per page"
+                  />
                 </Paper>
               ) : (
                 <div>
