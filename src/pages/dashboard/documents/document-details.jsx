@@ -16,10 +16,14 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import format from "date-fns/format";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import Tooltip from "@mui/material/Tooltip";
+import axios from "axios";
 import { visuallyHidden } from "@mui/utils";
 
 import { useGetContractById } from "../../../hooks/data-hook";
 import InviteModal from "../../../components/modals/invite-modal";
+import IconButton from "@mui/material/IconButton";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import DownloadIcon from '@mui/icons-material/Download';
 import { Loader } from "../../../shared-components/loader/loader";
 import { API_ENDPOINTS, BASE_URL } from "../../../utils/variables";
 import { StyledTableCell, StyledTableRow } from "./documents-listing";
@@ -180,6 +184,31 @@ const DocumentDetails = () => {
     setPage(0);
   };
 
+  const downloadDoc = async (file) => {
+    try {
+      const url = `${BASE_URL}${API_ENDPOINTS.FILE}/f/view/preview.pdf?id=${file}`;
+
+      const response = await axios.get(url, { responseType: 'blob' });
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+  
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.setAttribute(
+        'download',
+        `${file}.pdf`
+      );
+  
+      document.body.appendChild(link);
+      link.click();
+  
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (error) {
+      console.error('Error downloading document:', error);
+    }
+  }
+
   const handleClose = () => {
     setOpen(false);
   };
@@ -306,37 +335,51 @@ const DocumentDetails = () => {
                         {invite.customer.phoneNumber}
                       </StyledTableCell>
                       <StyledTableCell align="center" sx={{ maxWidth: "16%" }}>
-                        {invite.file && (
-                          <a
-                            href={`${BASE_URL}${API_ENDPOINTS.FILE}/f/view/preview.pdf?id=${invite.file}`}
-                          >
-                            <Button
-                              id="basic-menu"
+                      {invite.file && (
+                          <Box sx={{display:"flex", alignContent:"center", justifyContent:'center', gap: 1}}>
+                            <a
+                              href={`${BASE_URL}${API_ENDPOINTS.FILE}/f/view/preview.pdf?id=${invite.file}`}
+                            >
+                              <Button
+                                id="basic-menu"
+                                sx={{
+                                  bgcolor: colors.translucentGreen,
+                                  boxShadow: "none",
+                                  color: colors.foreGreen,
+                                  textTransform: "none",
+                                  px: { xs: 1, sm: "17px" },
+                                  py: { xs: "2px", sm: "6px" },
+                                  fontSize: "12px",
+                                  height: "40px",
+                                  fontFamily: fonts.medium,
+                                  "&:hover": {
+                                    bgcolor: colors.translucentGreen,
+                                  },
+                                  "& .MuiButton-endIcon": {
+                                    marginLeft: 1,
+                                    marginRight: 0,
+                                    "& svg": {
+                                      fontSize: 16,
+                                    },
+                                  },
+                                }}
+                                endIcon={<VisibilityOutlinedIcon />}
+                              >
+                                Preview
+                              </Button>
+                            </a>
+                            {Boolean(invite.approvedAt) && (<IconButton
                               sx={{
                                 bgcolor: colors.translucentGreen,
                                 boxShadow: "none",
                                 color: colors.foreGreen,
-                                textTransform: "none",
-                                px: { xs: 1, sm: "17px" },
-                                py: { xs: "2px", sm: "6px" },
-                                fontSize: "11px",
-                                fontFamily: fonts.medium,
-                                "&:hover": {
-                                  bgcolor: colors.translucentGreen,
-                                },
-                                "& .MuiButton-endIcon": {
-                                  marginLeft: 1,
-                                  marginRight: 0,
-                                  "& svg": {
-                                    fontSize: 16,
-                                  },
-                                },
+                                borderRadius: 2,
                               }}
-                              endIcon={<VisibilityOutlinedIcon />}
+                              onClick={() => downloadDoc(invite.file)}
                             >
-                              Preview
-                            </Button>
-                          </a>
+                              <DownloadIcon size="large" />
+                            </IconButton>)}
+                          </Box>
                         )}
                       </StyledTableCell>
                     </StyledTableRow>
